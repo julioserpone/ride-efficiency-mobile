@@ -85,6 +85,24 @@ export type Vehicle = {
   country: Country;
 };
 
+export type RideOfferCatalogServiceType = {
+  label: string;
+  aliases: string[];
+};
+
+export type RideOfferCatalogPlatform = {
+  label: string;
+  aliases: string[];
+  default_service_type: string | null;
+  service_types: Record<string, RideOfferCatalogServiceType>;
+};
+
+export type RideOfferCatalogResponse = {
+  catalog: Record<string, RideOfferCatalogPlatform>;
+  availability_types: Record<string, string>;
+  version: string;
+};
+
 export type RideTripVerdict = 'accept' | 'marginal' | 'reject';
 
 export type RideTrip = {

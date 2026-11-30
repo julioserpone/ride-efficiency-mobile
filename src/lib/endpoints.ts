@@ -18,6 +18,7 @@ import type {
   WeeklyStatsResponse,
   MonthlyStatsResponse,
   RideTrip,
+  RideOfferCatalogResponse,
   Vehicle,
 } from '@/lib/types';
 
@@ -83,6 +84,11 @@ export const rideTrips = {
   show: (token: string, id: number) => apiRequest<{ trip: RideTrip }>(`/ride-trips/${id}`, { token }),
   create: (token: string, vehicleId: number, payload: CreateRideTripPayload) =>
     apiRequest<{ message: string; trip: RideTrip }>(`/vehicles/${vehicleId}/trips`, { method: 'POST', token, body: payload }),
+};
+
+export const rideOffers = {
+  catalog: (token: string) =>
+    apiRequest<RideOfferCatalogResponse>('/ride-offers/catalog', { token }),
 };
 
 export const shifts = {
