@@ -1,14 +1,13 @@
 import { Buffer } from 'buffer';
-import { File } from 'expo-file-system';
-import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { PNG } from 'pngjs/browser';
-import { Platform } from 'react-native';
 import {
   calculatePanelScale,
   detectOfferPanel,
-  getRowWhiteness,
+  getRowColorCoverage,
   type OfferCropRect,
 } from '@/features/offer-capture/ocr/panel-detection';
+import { deleteTemporaryFile, releaseImage } from '@/features/offer-capture/ocr/image-utils';
 
 const MAX_SAMPLE_WIDTH = 120;
 
@@ -74,10 +73,15 @@ export async function preprocessOfferImage(
         throw new Error('The image decoder returned unexpected sample dimensions.');
       }
 
+      const rowCoverage = getRowColorCoverage(decoded.data, {
+        width: decoded.width,
+        height: decoded.height,
+      });
       panel = detectOfferPanel(
         dimensions,
-        getRowWhiteness(decoded.data, { width: decoded.width, height: decoded.height }),
+        rowCoverage.whiteness,
         options.platformHint === 'didi' ? 'card' : 'bottom_half',
+        rowCoverage.darkness,
       );
     } finally {
       deleteTemporaryFile(sampleResult.uri);
@@ -126,36 +130,5 @@ export async function preprocessOfferImage(
   } finally {
     releaseImage(source);
     sourceContext.release();
-  }
-}
-
-function releaseImage(image: ImageRef | undefined): void {
-  if (!image) {
-    return;
-  }
-
-  if (Platform.OS === 'web' && 'uri' in image && typeof image.uri === 'string') {
-    revokeObjectUrl(image.uri);
-  }
-
-  image.release();
-}
-
-function deleteTemporaryFile(uri: string): void {
-  if (Platform.OS === 'web') {
-    revokeObjectUrl(uri);
-    return;
-  }
-
-  const file = new File(uri);
-
-  if (file.exists) {
-    file.delete();
-  }
-}
-
-function revokeObjectUrl(uri: string): void {
-  if (uri.startsWith('blob:')) {
-    URL.revokeObjectURL(uri);
   }
 }

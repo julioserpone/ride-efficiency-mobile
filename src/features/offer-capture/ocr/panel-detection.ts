@@ -20,14 +20,24 @@ export type PanelDetection = {
 const CENTRAL_WIDTH_RATIO = 0.8;
 const MAX_ROW_SAMPLES = 120;
 const NEAR_WHITE_LUMINANCE = 0.95;
+const STRONG_WHITE_LUMINANCE = 0.98;
+const NEAR_BLACK_LUMINANCE = 0.24;
 const PANEL_WHITENESS_THRESHOLD = 0.6;
+const PANEL_DARKNESS_THRESHOLD = 0.6;
 const MINIMUM_PANEL_HEIGHT_RATIO = 0.1;
 const PANEL_PADDING_PX = 2;
+const MAX_DARK_PANEL_GAP_ROWS = 12;
 
-export function getRowWhiteness(
+export type RowColorCoverage = {
+  whiteness: number[];
+  strongWhiteness: number[];
+  darkness: number[];
+};
+
+export function getRowColorCoverage(
   rgba: Uint8Array,
   dimensions: ImageDimensions,
-): number[] {
+): RowColorCoverage {
   const { width, height } = dimensions;
 
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
@@ -41,10 +51,14 @@ export function getRowWhiteness(
   const left = Math.round((width * (1 - CENTRAL_WIDTH_RATIO)) / 2);
   const right = width - left;
   const columnStep = Math.max(1, Math.floor((right - left) / MAX_ROW_SAMPLES));
-  const rows: number[] = [];
+  const whiteness: number[] = [];
+  const strongWhiteness: number[] = [];
+  const darkness: number[] = [];
 
   for (let y = 0; y < height; y++) {
     let whitePixels = 0;
+    let strongWhitePixels = 0;
+    let darkPixels = 0;
     let samples = 0;
 
     for (let x = left; x < right; x += columnStep) {
@@ -55,20 +69,37 @@ export function getRowWhiteness(
       if (luminance >= NEAR_WHITE_LUMINANCE) {
         whitePixels++;
       }
+      if (luminance >= STRONG_WHITE_LUMINANCE) {
+        strongWhitePixels++;
+      }
+      if (luminance <= NEAR_BLACK_LUMINANCE) {
+        darkPixels++;
+      }
 
       samples++;
     }
 
-    rows.push(samples > 0 ? whitePixels / samples : 0);
+    whiteness.push(samples > 0 ? whitePixels / samples : 0);
+    strongWhiteness.push(samples > 0 ? strongWhitePixels / samples : 0);
+    darkness.push(samples > 0 ? darkPixels / samples : 0);
   }
 
-  return rows;
+  return { whiteness, strongWhiteness, darkness };
+}
+
+export function getRowWhiteness(
+  rgba: Uint8Array,
+  dimensions: ImageDimensions,
+): number[] {
+  return getRowColorCoverage(rgba, dimensions).whiteness;
 }
 
 export function detectOfferPanel(
   dimensions: ImageDimensions,
   rowWhiteness: number[],
   fallback: CropFallback = 'bottom_half',
+  rowDarkness?: number[],
+  minimumPanelHeightRatio = MINIMUM_PANEL_HEIGHT_RATIO,
 ): PanelDetection {
   const { width, height } = dimensions;
 
@@ -78,6 +109,18 @@ export function detectOfferPanel(
 
   if (rowWhiteness.length === 0 || rowWhiteness.some((value) => !Number.isFinite(value))) {
     throw new RangeError('Row whiteness data must contain finite values.');
+  }
+
+  if (
+    rowDarkness &&
+    (rowDarkness.length !== rowWhiteness.length ||
+      rowDarkness.some((value) => !Number.isFinite(value)))
+  ) {
+    throw new RangeError('Row darkness data must match row whiteness data and contain finite values.');
+  }
+
+  if (!Number.isFinite(minimumPanelHeightRatio) || minimumPanelHeightRatio <= 0) {
+    throw new RangeError('Minimum panel height ratio must be a positive finite number.');
   }
 
   let bestStart: number | null = null;
@@ -106,8 +149,35 @@ export function detectOfferPanel(
     considerRun(runStart, rowWhiteness.length - 1);
   }
 
+  if (rowDarkness) {
+    runStart = null;
+    let lastDarkRow = -1;
+
+    for (let row = 0; row < rowDarkness.length; row++) {
+      const isPanelRow = rowDarkness[row] >= PANEL_DARKNESS_THRESHOLD;
+
+      if (isPanelRow) {
+        if (runStart === null) {
+          runStart = row;
+        } else if (row - lastDarkRow > MAX_DARK_PANEL_GAP_ROWS) {
+          considerRun(runStart, lastDarkRow);
+          runStart = row;
+        }
+
+        lastDarkRow = row;
+      } else if (runStart !== null && row - lastDarkRow > MAX_DARK_PANEL_GAP_ROWS) {
+        considerRun(runStart, lastDarkRow);
+        runStart = null;
+      }
+    }
+
+    if (runStart !== null) {
+      considerRun(runStart, lastDarkRow);
+    }
+  }
+
   const rowScale = height / rowWhiteness.length;
-  const minimumPanelHeight = Math.max(16, Math.round(height * MINIMUM_PANEL_HEIGHT_RATIO));
+  const minimumPanelHeight = Math.max(16, Math.round(height * minimumPanelHeightRatio));
 
   if (
     bestStart !== null &&

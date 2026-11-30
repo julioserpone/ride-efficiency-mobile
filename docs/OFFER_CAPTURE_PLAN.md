@@ -71,7 +71,8 @@ Reglas de rendimiento (imprescindibles para no fundir la batería):
 - **1 fps, no más**, y **solo** con el modo ofertas activo (pausa siempre visible en el
   overlay y en el foreground service).
 - **Gate por hash**: si el frame no cambia, no se ejecuta OCR. En un panel estático eso baja
-  a ~1 OCR por oferta nueva.
+  a ~1 OCR por oferta nueva. El dHash usa una muestra 9×8 del crop; una distancia de
+  Hamming de hasta 8/64 bits se considera el mismo frame.
 - **Gate por zona**: analizar solo la franja del panel (abajo en Uber, tarjeta central en
   DiDi), no la pantalla completa.
 - **OCR sobre crop reescalado**, nunca sobre el frame completo.
@@ -207,7 +208,7 @@ nativo (misma interfaz `recognizer.ts`).
 | MOB-CAP-02 | Preproceso compartido (crop por color de panel + escala) validado con `ride-efficiency-api/tests/oferta_*.jpeg` (sin copiarlas al repo móvil). | M | — | [x] |
 | MOB-CAP-03 | Módulo nativo `expo-offer-media-projector` (Android): consentimiento, VirtualDisplay, 1 fps, `onStop` → pausa. | L | 01 | [x] |
 | MOB-CAP-04 | Overlay `SYSTEM_ALERT_WINDOW` (on/off, captura manual, no capturable). | L | 03 | [x] |
-| MOB-CAP-05 | Gate de frames: dHash + detección de panel; umbrales calibrados con las 5 fixtures. | M | 03 | [ ] |
+| MOB-CAP-05 | Gate de frames: dHash + detección de panel; umbrales calibrados con las 5 fixtures. | M | 03 | [x] |
 | MOB-CAP-06 | OCR en dispositivo (ML Kit) + parsers Uber/DiDi/inDrive con la spec de campos del servidor. | L | 02 | [ ] |
 | MOB-CAP-07 | OCR → cálculo local (`gig-economics`) → veredicto inmediato. | M | 06 | [ ] |
 | MOB-CAP-08 | Intake iOS: detección de screenshot + Action/Share Extension → misma cola y reglas. | M | 02 | [ ] |
@@ -217,6 +218,21 @@ nativo (misma interfaz `recognizer.ts`).
 | MOB-CAP-12 | Permisos + onboarding (por qué cada permiso y cómo revocarlo). | S | 04, 08 | [ ] |
 | MOB-CAP-13 | Medición: latencia del veredicto, % de frames con OCR, batería por hora de captura. | M | 05 | [ ] |
 | MOB-CAP-14 | Documentación del plan (MOB-OFFER-04…09) y build EAS de desarrollo. | S | 10 | [ ] |
+
+### 8.1 Calibración del gate MOB-CAP-05
+
+Se evaluaron las cinco imágenes en `ride-efficiency-api/tests/oferta_*.jpeg` directamente
+desde el repositorio del API; no se copiaron al repo móvil. La muestra mantiene el ancho de
+análisis de 120 px. Para aceptar un frame, el panel debe ocupar como máximo la mitad de la
+pantalla, empezar en la mitad inferior y mostrar una franja clara intensa (luminancia ≥ 0.98)
+o una franja oscura (luminancia ≤ 0.24). La detección oscura une interrupciones de hasta
+12 filas para abarcar tarjetas DiDi oscuras.
+
+Los cuatro screenshots de ofertas pasaron el gate y `oferta_lista_didi.jpeg` (pantalla sin
+oferta activa) fue rechazado. La distancia dHash mínima entre los cinco fixtures fue 12/64;
+por eso el umbral de duplicados quedó en 8/64, dejando margen sin colapsar dos capturas
+distintas de la muestra. Estas fixtures sirven para calibrar ejemplos positivos/negativos,
+no sustituyen la validación con secuencias de frames de dispositivo real.
 
 MOB-CAP-02 comparte los umbrales de detección y escala del API. Las capturas del API se
 validaron localmente y no se copian a este repositorio porque incluyen datos de ubicación.
