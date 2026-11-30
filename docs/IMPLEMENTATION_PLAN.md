@@ -78,6 +78,9 @@
 - [ ] **MOB-FOUND-08 (S)** Feature flag reader from `/sync/config`.
 - [ ] **MOB-FOUND-09 (S)** Test setup: Jest + React Native Testing Library + fixtures.
 
+The API does not expose `/sync/config` yet. MOB-CAP-01 uses a local build-time flag, disabled
+by default; remote flag loading remains part of MOB-FOUND-08.
+
 **Acceptance:** app works offline; queued offers sync when online; duplicate retries do not create duplicates server-side; `gig-economics` is consumed from a pinned version.
 
 ---

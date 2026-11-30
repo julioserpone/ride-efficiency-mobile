@@ -1,6 +1,6 @@
 # Plan — Captura de pantalla de ofertas (iOS / Android)
 
-> **Estado:** propuesta (modo plan, sin cambios de código). Rama: `feature/offer-capture-plan`.
+> **Estado:** implementación iniciada; MOB-CAP-01 completada.
 > **Alcance:** `ride-efficiency-mobile` (Expo SDK 57, Expo Router, CNG: `ios/` y `android/`
 > no existen en el repo y **no se deben crear a mano**).
 > **Complementa:** `docs/IMPLEMENTATION_PLAN.md` (MOB-OFFER-04…09) y
@@ -172,7 +172,8 @@ nativo (misma interfaz `recognizer.ts`).
 4. Cálculo local (`gig-economics`) → **veredicto en pantalla** sin red; se genera el
    `client_uuid` aquí y se reutiliza en todos los reintentos.
 5. Imagen + `client_extraction` → cola SQLite → `POST /api/v1/ride-offers/ocr` (idempotente,
-   reintentos exponenciales).
+   reintentos exponenciales). El endpoint aún no existe en el API; MOB-CAP-11 queda bloqueada
+   hasta que el API complete API-OFFER-25–31.
 6. Aceptación/rechazo → evento encolado para `ride_offer_events`.
 7. Detener → `MediaProjection.stop()`, overlay oculto, servicio terminado.
 
@@ -199,22 +200,22 @@ nativo (misma interfaz `recognizer.ts`).
 
 ## 8. Tareas
 
-| # | Tarea | Size | Depende |
-| :--- | :--- | :--- | :--- |
-| MOB-CAP-01 | `features/offer-capture` base: tipos, `CaptureController` (estados, idempotencia) y feature flag. | M | — |
-| MOB-CAP-02 | Preproceso compartido (crop por color de panel + escala) con los fixtures de `ride-efficiency-api/tests/Fixtures/offers/`. | M | — |
-| MOB-CAP-03 | Módulo nativo `expo-offer-media-projector` (Android): consentimiento, VirtualDisplay, 1 fps, `onStop` → pausa. | L | 01 |
-| MOB-CAP-04 | Overlay `SYSTEM_ALERT_WINDOW` (on/off, captura manual, no capturable). | L | 03 |
-| MOB-CAP-05 | Gate de frames: dHash + detección de panel; umbrales calibrados con las 5 fixtures. | M | 03 |
-| MOB-CAP-06 | OCR en dispositivo (ML Kit) + parsers Uber/DiDi/inDrive con la spec de campos del servidor. | L | 02 |
-| MOB-CAP-07 | OCR → cálculo local (`gig-economics`) → veredicto inmediato. | M | 06 |
-| MOB-CAP-08 | Intake iOS: detección de screenshot + Action/Share Extension → misma cola y reglas. | M | 02 |
-| MOB-CAP-09 | FAB interno + selector de imágenes (manual sin permisos en ambas plataformas). | S | 07 |
-| MOB-CAP-10 | Foreground service con notificación y "Detener"; parada por batería/seguridad. | M | 03 |
-| MOB-CAP-11 | Cola de subida (`POST /ride-offers/ocr`) con `client_uuid` estable, reintentos y `200` idempotente. | M | 07 |
-| MOB-CAP-12 | Permisos + onboarding (por qué cada permiso y cómo revocarlo). | S | 04, 08 |
-| MOB-CAP-13 | Medición: latencia del veredicto, % de frames con OCR, batería por hora de captura. | M | 05 |
-| MOB-CAP-14 | Documentación del plan (MOB-OFFER-04…09) y build EAS de desarrollo. | S | 10 |
+| # | Tarea | Size | Depende | Estado |
+| :--- | :--- | :--- | :--- | :--- |
+| MOB-CAP-01 | `features/offer-capture` base: tipos, `CaptureController` (estados, idempotencia) y feature flag. | M | — | [x] |
+| MOB-CAP-02 | Preproceso compartido (crop por color de panel + escala) con los fixtures de `ride-efficiency-api/tests/Fixtures/offers/`. | M | — | [ ] |
+| MOB-CAP-03 | Módulo nativo `expo-offer-media-projector` (Android): consentimiento, VirtualDisplay, 1 fps, `onStop` → pausa. | L | 01 | [ ] |
+| MOB-CAP-04 | Overlay `SYSTEM_ALERT_WINDOW` (on/off, captura manual, no capturable). | L | 03 | [ ] |
+| MOB-CAP-05 | Gate de frames: dHash + detección de panel; umbrales calibrados con las 5 fixtures. | M | 03 | [ ] |
+| MOB-CAP-06 | OCR en dispositivo (ML Kit) + parsers Uber/DiDi/inDrive con la spec de campos del servidor. | L | 02 | [ ] |
+| MOB-CAP-07 | OCR → cálculo local (`gig-economics`) → veredicto inmediato. | M | 06 | [ ] |
+| MOB-CAP-08 | Intake iOS: detección de screenshot + Action/Share Extension → misma cola y reglas. | M | 02 | [ ] |
+| MOB-CAP-09 | FAB interno + selector de imágenes (manual sin permisos en ambas plataformas). | S | 07 | [ ] |
+| MOB-CAP-10 | Foreground service con notificación y "Detener"; parada por batería/seguridad. | M | 03 | [ ] |
+| MOB-CAP-11 | Cola de subida (`POST /ride-offers/ocr`) con `client_uuid` estable, reintentos y `200` idempotente. | M | 07 | [!] API-OFFER-25–31 pendientes |
+| MOB-CAP-12 | Permisos + onboarding (por qué cada permiso y cómo revocarlo). | S | 04, 08 | [ ] |
+| MOB-CAP-13 | Medición: latencia del veredicto, % de frames con OCR, batería por hora de captura. | M | 05 | [ ] |
+| MOB-CAP-14 | Documentación del plan (MOB-OFFER-04…09) y build EAS de desarrollo. | S | 10 | [ ] |
 
 **Ruta crítica:** 01 → 02 → 03 → 05 → 06 → 07 → 11.
 **iOS en paralelo:** 02 → 08 (no depende de `MediaProjection`).
