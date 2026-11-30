@@ -206,7 +206,7 @@ nativo (misma interfaz `recognizer.ts`).
 | MOB-CAP-01 | `features/offer-capture` base: tipos, `CaptureController` (estados, idempotencia) y feature flag. | M | — | [x] |
 | MOB-CAP-02 | Preproceso compartido (crop por color de panel + escala) validado con `ride-efficiency-api/tests/oferta_*.jpeg` (sin copiarlas al repo móvil). | M | — | [x] |
 | MOB-CAP-03 | Módulo nativo `expo-offer-media-projector` (Android): consentimiento, VirtualDisplay, 1 fps, `onStop` → pausa. | L | 01 | [x] |
-| MOB-CAP-04 | Overlay `SYSTEM_ALERT_WINDOW` (on/off, captura manual, no capturable). | L | 03 | [ ] |
+| MOB-CAP-04 | Overlay `SYSTEM_ALERT_WINDOW` (on/off, captura manual, no capturable). | L | 03 | [x] |
 | MOB-CAP-05 | Gate de frames: dHash + detección de panel; umbrales calibrados con las 5 fixtures. | M | 03 | [ ] |
 | MOB-CAP-06 | OCR en dispositivo (ML Kit) + parsers Uber/DiDi/inDrive con la spec de campos del servidor. | L | 02 | [ ] |
 | MOB-CAP-07 | OCR → cálculo local (`gig-economics`) → veredicto inmediato. | M | 06 | [ ] |
@@ -224,6 +224,10 @@ validaron localmente y no se copian a este repositorio porque incluyen datos de 
 MOB-CAP-03 está implementada y validada con prebuild/autolinking de Expo y compilación Android
 Debug para `arm64-v8a`. El APK generado incluye los permisos de foreground service y declara
 `OfferProjectionService` con tipo `mediaProjection`.
+
+MOB-CAP-04 agrega el módulo `expo-offer-overlay`: solicitud explícita del permiso de superposición,
+controles flotantes arrastrables y acciones enviadas a JavaScript. La ventana usa `FLAG_SECURE`;
+autolinking, compilación Kotlin del módulo y compilación Android Debug para `arm64-v8a` pasaron.
 
 **Ruta crítica:** 01 → 02 → 03 → 05 → 06 → 07 → 11.
 **iOS en paralelo:** 02 → 08 (no depende de `MediaProjection`).
