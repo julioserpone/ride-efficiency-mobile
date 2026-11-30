@@ -51,7 +51,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test:offer-capture": "node --experimental-strip-types --test src/features/offer-capture/android/frame-gate-logic.test.mjs",
+    "test:offer-capture": "node --experimental-strip-types --test src/features/offer-capture/android/frame-gate-logic.test.mjs src/features/offer-capture/parsers/parsers.test.mjs",
     "doctor": "npx expo-doctor",
     "verify": "npm run lint && npm run typecheck && npm run doctor"
   },

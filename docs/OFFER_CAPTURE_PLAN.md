@@ -209,7 +209,7 @@ nativo (misma interfaz `recognizer.ts`).
 | MOB-CAP-03 | Módulo nativo `expo-offer-media-projector` (Android): consentimiento, VirtualDisplay, 1 fps, `onStop` → pausa. | L | 01 | [x] |
 | MOB-CAP-04 | Overlay `SYSTEM_ALERT_WINDOW` (on/off, captura manual, no capturable). | L | 03 | [x] |
 | MOB-CAP-05 | Gate de frames: dHash + detección de panel; umbrales calibrados con las 5 fixtures. | M | 03 | [x] |
-| MOB-CAP-06 | OCR en dispositivo (ML Kit) + parsers Uber/DiDi/inDrive con la spec de campos del servidor. | L | 02 | [ ] |
+| MOB-CAP-06 | OCR en dispositivo (ML Kit/Vision) + parsers Uber/DiDi/inDrive con la spec de campos del servidor. | L | 02 | [~] |
 | MOB-CAP-07 | OCR → cálculo local (`gig-economics`) → veredicto inmediato. | M | 06 | [ ] |
 | MOB-CAP-08 | Intake iOS: detección de screenshot + Action/Share Extension → misma cola y reglas. | M | 02 | [ ] |
 | MOB-CAP-09 | FAB interno + selector de imágenes (manual sin permisos en ambas plataformas). | S | 07 | [ ] |
@@ -218,6 +218,8 @@ nativo (misma interfaz `recognizer.ts`).
 | MOB-CAP-12 | Permisos + onboarding (por qué cada permiso y cómo revocarlo). | S | 04, 08 | [ ] |
 | MOB-CAP-13 | Medición: latencia del veredicto, % de frames con OCR, batería por hora de captura. | M | 05 | [ ] |
 | MOB-CAP-14 | Documentación del plan (MOB-OFFER-04…09) y build EAS de desarrollo. | S | 10 | [ ] |
+
+`[~]` indica que la implementación está lista, pero aún falta validar compilación nativa o en dispositivo.
 
 ### 8.1 Calibración del gate MOB-CAP-05
 
@@ -244,6 +246,13 @@ Debug para `arm64-v8a`. El APK generado incluye los permisos de foreground servi
 MOB-CAP-04 agrega el módulo `expo-offer-overlay`: solicitud explícita del permiso de superposición,
 controles flotantes arrastrables y acciones enviadas a JavaScript. La ventana usa `FLAG_SECURE`;
 autolinking, compilación Kotlin del módulo y compilación Android Debug para `arm64-v8a` pasaron.
+
+MOB-CAP-06 agrega `expo-offer-ocr`: ML Kit Latin bundled en Android (sin descarga del modelo
+al primer uso) y Vision en iOS. Ambos reconocen archivos locales y devuelven texto, líneas,
+confianza y cajas normalizadas. Los parsers locales extraen campos Uber/DiDi/inDrive siguiendo
+el contrato de `ride-efficiency-api`, conservan nulos/advertencias para datos ambiguos y
+rechazan las pantallas DiDi de lista. Pasaron parser tests, lint, typecheck y autolinking para
+Android/iOS; falta compilar los binarios nativos y verificar OCR en dispositivo.
 
 **Ruta crítica:** 01 → 02 → 03 → 05 → 06 → 07 → 11.
 **iOS en paralelo:** 02 → 08 (no depende de `MediaProjection`).
