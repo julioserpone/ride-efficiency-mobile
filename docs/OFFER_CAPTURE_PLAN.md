@@ -138,9 +138,10 @@ Ninguna pieza crítica existe como paquete puro de JS. Todas van como **local Ex
 - `MediaProjectionManager.createScreenCaptureIntent()` → consentimiento.
 - `getMediaProjection()` + `createVirtualDisplay()` sobre `ImageReader` (1 fps).
 - **Un VirtualDisplay por token**; `onStop()` → `consent_required` y parada del bucle.
-- Foreground service `foregroundServiceType="mediaProjection"` con notificación persistente
-  y acción "Detener".
-- Evento JS `frameAvailable(uri | base64, width, height, ts)` throttled a 1 fps.
+- Foreground service `foregroundServiceType="mediaProjection"` con notificación persistente;
+  la acción "Detener" se agrega en MOB-CAP-10.
+- Evento JS `frameAvailable(uri, width, height, ts)` throttled a 1 fps. El consumidor elimina
+  cada archivo temporal con `deleteFrame(uri)`.
 
 ### 5.2 `expo-offer-overlay` (Android)
 
@@ -204,7 +205,7 @@ nativo (misma interfaz `recognizer.ts`).
 | :--- | :--- | :--- | :--- | :--- |
 | MOB-CAP-01 | `features/offer-capture` base: tipos, `CaptureController` (estados, idempotencia) y feature flag. | M | — | [x] |
 | MOB-CAP-02 | Preproceso compartido (crop por color de panel + escala) validado con `ride-efficiency-api/tests/oferta_*.jpeg` (sin copiarlas al repo móvil). | M | — | [x] |
-| MOB-CAP-03 | Módulo nativo `expo-offer-media-projector` (Android): consentimiento, VirtualDisplay, 1 fps, `onStop` → pausa. | L | 01 | [ ] |
+| MOB-CAP-03 | Módulo nativo `expo-offer-media-projector` (Android): consentimiento, VirtualDisplay, 1 fps, `onStop` → pausa. | L | 01 | [x] |
 | MOB-CAP-04 | Overlay `SYSTEM_ALERT_WINDOW` (on/off, captura manual, no capturable). | L | 03 | [ ] |
 | MOB-CAP-05 | Gate de frames: dHash + detección de panel; umbrales calibrados con las 5 fixtures. | M | 03 | [ ] |
 | MOB-CAP-06 | OCR en dispositivo (ML Kit) + parsers Uber/DiDi/inDrive con la spec de campos del servidor. | L | 02 | [ ] |
@@ -219,6 +220,10 @@ nativo (misma interfaz `recognizer.ts`).
 
 MOB-CAP-02 comparte los umbrales de detección y escala del API. Las capturas del API se
 validaron localmente y no se copian a este repositorio porque incluyen datos de ubicación.
+
+MOB-CAP-03 está implementada y validada con prebuild/autolinking de Expo y compilación Android
+Debug para `arm64-v8a`. El APK generado incluye los permisos de foreground service y declara
+`OfferProjectionService` con tipo `mediaProjection`.
 
 **Ruta crítica:** 01 → 02 → 03 → 05 → 06 → 07 → 11.
 **iOS en paralelo:** 02 → 08 (no depende de `MediaProjection`).
