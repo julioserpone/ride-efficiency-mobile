@@ -203,7 +203,7 @@ nativo (misma interfaz `recognizer.ts`).
 | # | Tarea | Size | Depende | Estado |
 | :--- | :--- | :--- | :--- | :--- |
 | MOB-CAP-01 | `features/offer-capture` base: tipos, `CaptureController` (estados, idempotencia) y feature flag. | M | — | [x] |
-| MOB-CAP-02 | Preproceso compartido (crop por color de panel + escala) con los fixtures de `ride-efficiency-api/tests/Fixtures/offers/`. | M | — | [ ] |
+| MOB-CAP-02 | Preproceso compartido (crop por color de panel + escala) validado con `ride-efficiency-api/tests/oferta_*.jpeg` (sin copiarlas al repo móvil). | M | — | [x] |
 | MOB-CAP-03 | Módulo nativo `expo-offer-media-projector` (Android): consentimiento, VirtualDisplay, 1 fps, `onStop` → pausa. | L | 01 | [ ] |
 | MOB-CAP-04 | Overlay `SYSTEM_ALERT_WINDOW` (on/off, captura manual, no capturable). | L | 03 | [ ] |
 | MOB-CAP-05 | Gate de frames: dHash + detección de panel; umbrales calibrados con las 5 fixtures. | M | 03 | [ ] |
@@ -216,6 +216,9 @@ nativo (misma interfaz `recognizer.ts`).
 | MOB-CAP-12 | Permisos + onboarding (por qué cada permiso y cómo revocarlo). | S | 04, 08 | [ ] |
 | MOB-CAP-13 | Medición: latencia del veredicto, % de frames con OCR, batería por hora de captura. | M | 05 | [ ] |
 | MOB-CAP-14 | Documentación del plan (MOB-OFFER-04…09) y build EAS de desarrollo. | S | 10 | [ ] |
+
+MOB-CAP-02 comparte los umbrales de detección y escala del API. Las capturas del API se
+validaron localmente y no se copian a este repositorio porque incluyen datos de ubicación.
 
 **Ruta crítica:** 01 → 02 → 03 → 05 → 06 → 07 → 11.
 **iOS en paralelo:** 02 → 08 (no depende de `MediaProjection`).
